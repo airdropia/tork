@@ -124,6 +124,7 @@ func (a *App) screenKeys() []keyHint {
 		return []keyHint{
 			onStrip("enter", a.previewDownloadLabel()),
 			onStrip("c", "category"),
+			inCard("y", "copy magnet"),
 			onStrip("space", toggle),
 			inCard("←→", "fold"),
 			onStrip("esc", "cancel"),

@@ -161,7 +161,7 @@ func (a *App) updatePickKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "G", "end":
 		r.pickWin.end(len(r.picks), a.pickRows())
 		r.movePick(0, a.pickRows())
-	case "enter", "D", "Y":
+	case "enter", "D", "Y", "y":
 		if r.pickWin.cursor >= len(r.picks) {
 			return a, nil
 		}
@@ -179,7 +179,7 @@ func (a *App) updatePickKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			switch msg.String() {
 			case "D":
 				return a, a.downloadResultDirect(res)
-			case "Y":
+			case "Y", "y":
 				return a, a.yankResult(res)
 			}
 			return a, a.downloadResult(res)

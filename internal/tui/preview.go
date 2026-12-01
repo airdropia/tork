@@ -158,6 +158,13 @@ func (a *App) updatePreview(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch key.String() {
 	case "c":
 		return a, a.openPreviewCategories()
+	case "Y", "y":
+		// Copying the magnet is metadata-only: it must work here even though
+		// this build never starts the transfer.
+		if p.magnet == "" {
+			return a, a.showToast("no magnet yet", toastWarn, toastQuick)
+		}
+		return a, a.yankDownloadValue("magnet", p.magnet)
 	case "esc":
 		if p.owned {
 			a.eng.Remove(p.hash, false) // discard only metadata-only torrents we added

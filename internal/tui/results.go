@@ -342,7 +342,7 @@ func (a *App) updateResultsKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if r.win.cursor >= 0 && r.win.cursor < len(r.visible) {
 			return a, a.downloadResultDirect(r.rows[r.visible[r.win.cursor]].res)
 		}
-	case "Y":
+	case "Y", "y":
 		if r.win.cursor >= 0 && r.win.cursor < len(r.visible) {
 			return a, a.yankResult(r.rows[r.visible[r.win.cursor]].res)
 		}

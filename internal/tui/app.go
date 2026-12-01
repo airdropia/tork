@@ -269,7 +269,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			return a, a.showError(msg.err.Error())
 		}
-		return a, a.showToast("yanked "+msg.what, toastOK, toastQuick)
+		return a, a.showToast(msg.what+" copied to clipboard", toastOK, toastQuick)
 
 	case clearToastMsg:
 		if msg.gen == a.toast.gen {
