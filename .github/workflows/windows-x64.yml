@@ -42,6 +42,7 @@ jobs:
           GOARCH: amd64
           GOAMD64: v1
           CC: x86_64-w64-mingw32-gcc
+          CXX: x86_64-w64-mingw32-g++
         run: |
           set -euo pipefail
           mkdir -p dist
