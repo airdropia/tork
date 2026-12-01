@@ -67,3 +67,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/tork.exe
+
+  verify:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tork-windows-amd64-searchonly
+          path: dist
+
+      - name: Smoke test the Windows binary
+        shell: pwsh
+        run: |
+          $exe = "dist/tork.exe"
+          Get-Item $exe | Select-Object Name, Length
+          ./dist/tork.exe --version
+          $help = ./dist/tork.exe --help | Out-String
+          $help.Substring(0, [Math]::Min(200, $help.Length))
+          if ($help -notmatch 'search-only build') { throw "help text is missing the search-only banner" }
