@@ -290,6 +290,9 @@ func applyTorrentTuning(cc *torrent.ClientConfig, tuning config.TorrentTuningCon
 }
 
 func New(cfg *config.Config) (*Engine, error) {
+	if downloadsDisabled {
+		return searchOnlyEngine(cfg), nil
+	}
 	directMinChunkSize, err := cfg.DirectMinChunkBytes()
 	if err != nil {
 		return nil, err
@@ -411,6 +414,9 @@ func (e *Engine) AddWithOptions(magnet string, opts AddOptions) (metainfo.Hash, 
 }
 
 func (e *Engine) addMagnetWithOptions(magnet string, opts AddOptions) (metainfo.Hash, bool, error) {
+	if downloadsDisabled {
+		return metainfo.Hash{}, false, ErrDownloadsDisabled
+	}
 	opts = e.normalizeOptions(opts)
 	spec, err := torrent.TorrentSpecFromMagnetUri(magnet)
 	if err != nil {
@@ -510,6 +516,9 @@ func (e *Engine) AddTorrentURL(ctx context.Context, url string) (h metainfo.Hash
 }
 
 func (e *Engine) AddTorrentURLWithOptions(ctx context.Context, url string, opts AddOptions) (h metainfo.Hash, name, magnet string, err error) {
+	if downloadsDisabled {
+		return metainfo.Hash{}, "", "", ErrDownloadsDisabled
+	}
 	opts = e.normalizeOptions(opts)
 	mi, err := e.fetchMetaInfo(ctx, url)
 	if err != nil {
@@ -608,6 +617,9 @@ func (e *Engine) AddTorrentFileForPreview(path string) (h metainfo.Hash, name, m
 }
 
 func (e *Engine) addMetaInfoForPreview(mi *metainfo.MetaInfo, opts AddOptions, source MetadataSource) (h metainfo.Hash, name, magnet string, owned bool, err error) {
+	if downloadsDisabled {
+		return metainfo.Hash{}, "", "", false, ErrDownloadsDisabled
+	}
 	opts.Preview = true
 	opts = e.normalizeOptions(opts)
 	info, err := mi.UnmarshalInfo()
@@ -865,6 +877,9 @@ func (e *Engine) Files(h metainfo.Hash) ([]FileInfo, bool) {
 // StartDownload flips a previewing torrent to downloading, excluding the
 // given file indices.
 func (e *Engine) StartDownload(h metainfo.Hash, excluded []int) {
+	if downloadsDisabled {
+		return
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	it, ok := e.items[h]
@@ -1384,11 +1399,19 @@ func torrentStorageReady(t *torrent.Torrent) bool {
 
 // ListenPort is the port the torrent client actually bound, which differs from
 // cfg.ListenPort whenever that is 0 (pick any free port).
-func (e *Engine) ListenPort() int { return e.client.LocalPort() }
+func (e *Engine) ListenPort() int {
+	if e.client == nil {
+		return 0
+	}
+	return e.client.LocalPort()
+}
 
 // Close shuts the client down gracefully, flushing piece completion and
 // stopping direct downloads (their .part files resume on next start).
 func (e *Engine) Close() {
+	if e.client == nil {
+		return
+	}
 	e.mu.Lock()
 	e.closing = true
 	for _, d := range e.direct {

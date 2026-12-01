@@ -74,6 +74,9 @@ func (e *Engine) AddDirect(url, name, sum string) (metainfo.Hash, error) {
 }
 
 func (e *Engine) AddDirectWithOptions(url, name, sum string, opts AddOptions) (metainfo.Hash, error) {
+	if downloadsDisabled {
+		return metainfo.Hash{}, ErrDownloadsDisabled
+	}
 	checksum, err := SHA256Checksum(sum)
 	if err != nil {
 		return metainfo.Hash{}, err
@@ -88,6 +91,9 @@ func (e *Engine) AddDirectDownload(spec DirectDownload) (metainfo.Hash, error) {
 }
 
 func (e *Engine) AddDirectDownloadWithOptions(spec DirectDownload, opts AddOptions) (metainfo.Hash, error) {
+	if downloadsDisabled {
+		return metainfo.Hash{}, ErrDownloadsDisabled
+	}
 	opts = e.normalizeOptions(opts)
 	parsed, err := url.Parse(spec.URL)
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.Fragment != "" ||

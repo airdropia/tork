@@ -1,0 +1,68 @@
+name: windows-x64
+
+# Search-only Windows build: the binary is compiled with the `searchonly` tag,
+# so it searches the same indexes and returns the same magnets as upstream but
+# never starts a torrent client (no download, no seed, no peer/DHT sockets).
+#
+# cgo is required because anacrolix/torrent pulls in go-libutp (C). We
+# cross-compile from Linux with mingw-w64 so no Windows runner is needed.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install mingw-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+
+      - name: Vet (search-only)
+        run: go vet -tags searchonly ./...
+
+      - name: Build tork.exe (windows/amd64, search-only)
+        env:
+          CGO_ENABLED: "1"
+          GOOS: windows
+          GOARCH: amd64
+          GOAMD64: v1
+          CC: x86_64-w64-mingw32-gcc
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          VERSION="searchonly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          go build -tags searchonly -trimpath \
+            -ldflags "-s -w -X main.version=${VERSION}" \
+            -o dist/tork.exe ./cmd/tork
+          ls -lh dist/tork.exe
+          file dist/tork.exe
+          echo "--- PE machine/linkage ---"
+          x86_64-w64-mingw32-objdump -f dist/tork.exe | head -8
+          x86_64-w64-mingw32-objdump -p dist/tork.exe | grep -E "DLL Name" | sort -u || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tork-windows-amd64-searchonly
+          path: dist/tork.exe
+          if-no-files-found: error
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/tork.exe

@@ -360,6 +360,9 @@ func magnetHashPrefix(magnet string) string {
 // startPreviewDownload commits the file selection and jumps to downloads.
 func (a *App) startPreviewDownload() tea.Cmd {
 	p := &a.preview
+	if engine.DownloadsDisabled() {
+		return a.showToast("search-only build: downloads are disabled", toastWarn, toastQuick)
+	}
 	if !p.owned {
 		a.screen = screenDownloads
 		return a.showToast("already in downloads", toastOK, toastQuick)

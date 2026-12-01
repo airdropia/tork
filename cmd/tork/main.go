@@ -112,6 +112,9 @@ func main() {
 }
 
 func printHelp() {
+	if engine.DownloadsDisabled() {
+		fmt.Print("tork (search-only build) - searching only, downloads are disabled\n\n")
+	}
 	fmt.Print(`tork - terminal torrent search and download
 
 Usage:
