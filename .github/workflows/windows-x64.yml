@@ -48,7 +48,7 @@ jobs:
           mkdir -p dist
           VERSION="searchonly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
           go build -tags searchonly -trimpath \
-            -ldflags "-s -w -X main.version=${VERSION}" \
+            -ldflags "-s -w -extldflags=-static -X main.version=${VERSION}" \
             -o dist/tork.exe ./cmd/tork
           ls -lh dist/tork.exe
           file dist/tork.exe
